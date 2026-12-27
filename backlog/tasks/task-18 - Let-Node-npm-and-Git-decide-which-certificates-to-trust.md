@@ -1,13 +1,14 @@
 ---
 id: TASK-18
 title: Let Node, npm and Git decide which certificates to trust
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-27T14:28:12Z'
-updated_date: '2026-12-27T14:34:40Z'
+updated_date: '2026-12-27T14:37:45Z'
 field_updated_at:
-  content: '2026-12-27T14:34:40.271Z'
+  content: '2026-12-27T14:37:45.237Z'
+  status: '2026-12-27T14:37:45.237Z'
 labels: []
 dependencies: []
 references:
@@ -49,6 +50,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-27T14:34:33Z'
     checked: {ac: [1, 3, 4, 5]}
+  - at: '2026-12-27T14:37:45Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -60,7 +65,7 @@ Since the certificate incident of October 2026 the Action carries its own certif
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The Action, the publisher, the workflows and the examples contain no certificate step, no certificate settings and no forced npm version. Pinned action versions stay.
-- [ ] #2 The Action installs the chosen Groma version with plain npm and runs its installed launcher on Linux, macOS and Windows.
+- [x] #2 The Action installs the chosen Groma version with plain npm and runs its installed launcher on Linux, macOS and Windows.
 - [x] #3 Workflows copied from an older example, including their certificate step, still build and publish without edits.
 - [x] #4 The publisher still sends its token only as the header for the GitHub server and keeps the Git settings it inherits.
 - [x] #5 README and CONTRIBUTING describe the Action without certificate handling and tell people with an older example what they can delete.
@@ -96,4 +101,12 @@ Evidence
 
 Limit
 - Before this change the Action also gave Node the certificates of the operating system. A self-hosted runner whose company certificate is only installed there must now set NODE_USE_SYSTEM_CA=1 or NODE_EXTRA_CA_CERTS. Workflows with the old certificate step still export it.
+
+- Criterion 2: the Check workflow of https://github.com/MrLesk/groma.md-action/pull/16 passes on Linux, macOS and Windows. Its release-smoke job installs Groma 0.7.8 with plain npm and runs a scan, an export and a comparison.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The Action, the publisher and the examples no longer filter certificates or force an npm version. Node, npm and Git use their own settings again. Workflows copied from an older example keep working, and the README says what they can delete.
+<!-- SECTION:FINAL_SUMMARY:END -->
