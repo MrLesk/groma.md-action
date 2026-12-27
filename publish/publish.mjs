@@ -2,7 +2,6 @@ import { execFile } from 'node:child_process';
 import { access, appendFile, cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import trust from '../trust-bootstrap.cjs';
 
 const run = promisify(execFile);
 const branch = 'groma-previews';
@@ -110,30 +109,21 @@ export async function replaceMap(site, artifact) {
 }
 
 export function publicationGitEnvironment(inherited) {
-  const raw = inherited.GIT_CONFIG_COUNT ?? '0';
-  if (!/^(0|[1-9][0-9]*)$/.test(raw) || !Number.isSafeInteger(Number(raw) + 1)) {
-    throw new Error('Invalid GIT_CONFIG_COUNT.');
-  }
-  const count = Number(raw);
+  // A workflow can already pass Git settings this way. Count them, so that the token header is added after them.
+  const count = Number(inherited.GIT_CONFIG_COUNT ?? 0);
   const credential = Buffer.from(`x-access-token:${inherited.GH_TOKEN}`).toString('base64');
-  const env = Object.fromEntries(Object.entries(inherited)
-    .filter(([key]) => key.toUpperCase() !== 'GIT_SSL_NO_VERIFY'));
-  return { ...env, GIT_CONFIG_COUNT: String(count + 1),
+  return { ...inherited, GIT_CONFIG_COUNT: String(count + 1),
     [`GIT_CONFIG_KEY_${count}`]: `http.${inherited.GITHUB_SERVER_URL}/.extraheader`,
     [`GIT_CONFIG_VALUE_${count}`]: `AUTHORIZATION: basic ${credential}` };
 }
 
-export async function storeSite(context) {
+async function storeSite(context) {
   const site = await mkdtemp(path.join(process.env.RUNNER_TEMP, 'groma-pages-'));
-  // This publisher owns the GitHub write token; trust overrides stay inside its Git child.
-  const env = publicationGitEnvironment({ ...process.env, ...trust.prepareTrust({ npmInputs: null }) });
+  const env = publicationGitEnvironment(process.env);
   const git = async (...args) => (await run('git', args, { cwd: site, env })).stdout.trim();
   const remote = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}.git`;
   await git('init', '--quiet', '-b', branch);
   await git('remote', 'add', 'origin', remote);
-  if (await git('remote', 'get-url', '--push', 'origin') !== await git('remote', 'get-url', 'origin')) {
-    throw new Error('Pages publication requires the same Git fetch and push URL. Remove the separate push URL rewrite.');
-  }
   const exists = Boolean(await git('ls-remote', '--heads', 'origin', branch));
   if (exists) {
     await git('fetch', '--depth=1', 'origin', branch);

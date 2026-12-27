@@ -18,6 +18,8 @@ Same-repository PRs targeting the default branch get an automatic comparison wit
 
 GitHub will enforce its default block on `pull_request_target` for affected public repositories on December 2, 2026. Add the request workflow and update the comparison workflow to use the `workflow_run` trigger from the example. Keep your existing output layout, theme, and publisher settings. Commit both workflow changes together to keep automatic previews working without a repository-wide policy exception. See [GitHub's event policy](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target).
 
+An older copy of an example can contain the step `Prepare filtered trust before network steps`, its `- *prepare-trust` line in the `publish` job, and `NODE_OPTIONS: --use-openssl-ca`. They are no longer needed, and you can delete all three together. If this leaves `env:` empty, delete it too. Workflows that still have them keep working.
+
 ### Existing Pages sites
 
 Keep your publisher. Run the build Action with `from` and `revision` (check out with `fetch-depth: 0`), then pass its `output` and `summary` to your publisher. The Groma publisher refuses to replace another Pages site.
@@ -69,11 +71,3 @@ The publisher uses `pr-<number>/architecture/<theme>/` for previews. Set `previe
 To migrate an existing Groma-only Pages site, seed `groma-previews` with the full contents of the current site. Include a root `.groma-previews` file containing the line `Groma PR previews` followed by a newline. Switch from the previous deployment workflow to the Groma publisher once that branch is ready. Sites that also publish other content can keep using their existing publisher.
 
 Both comparison commits must contain architecture that the selected Groma version can read. After a format change, update an older PR from its base branch so its merge base and head use the current format. Choosing a version does not convert committed architecture.
-
-## TLS trust during installation
-
-The Action uses Node 26.12.1 and npm 12.2.1. Installation keeps strict TLS and filters the incident keys from its selected CA bundle. npm retains authentication, proxy and registry configuration. Installation settings stay with that child process; public Action setup exports only Node certificate settings. Project Git commands retain their own CA, verification, proxy, rewrite and authentication settings, including private HTTPS proxies. Pages publication requires the repository fetch and push URLs to resolve to the same destination.
-
-The composite Actions prepare Node trust with the runner's bundled Node before provisioning Node/npm, so neither tool needs to be preinstalled on `PATH`.
-
-The examples prepare the same filtered trust before checkout or GitHub API calls. Keep that first step and the workflow `NODE_OPTIONS` setting when adapting them. The GitHub runner prepares Action archives before job steps; that earlier phase depends on the runner vendor's trust updates.
