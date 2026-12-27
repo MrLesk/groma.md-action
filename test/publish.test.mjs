@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { it } from 'node:test';
-import { assertDedicatedPages, commentBody, commentMarker, mapContext, publicationContext, replaceMap, replacePreview, updateComment, validateSummary } from '../publish/publish.mjs';
+import { assertDedicatedPages, commentBody, commentMarker, mapContext, publicationContext, publicationGitEnvironment, replaceMap, replacePreview, updateComment, validateSummary } from '../publish/publish.mjs';
 
 const summary = {
   from: 'a'.repeat(40), revision: 'b'.repeat(40),
@@ -100,6 +100,14 @@ for (const moved of [false, true]) {
     else assert.deepEqual(result, { directory, theme: 'auto', revision });
   });
 }
+
+it('keeps the Git settings of the workflow and adds the token header after them', { concurrency: true }, () => {
+  const inherited = { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.autocrlf', GIT_CONFIG_VALUE_0: 'input',
+    GITHUB_SERVER_URL: 'https://github.example', GH_TOKEN: 'fixture' };
+  assert.deepEqual(publicationGitEnvironment(inherited), { ...inherited,
+    GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_1: 'http.https://github.example/.extraheader',
+    GIT_CONFIG_VALUE_1: `AUTHORIZATION: basic ${Buffer.from('x-access-token:fixture').toString('base64')}` });
+});
 
 for (const visibility of ['public', 'private']) {
   it(`${visibility === 'public' ? 'rejects' : 'allows'} a private repository with a ${visibility} Pages site`, { concurrency: true }, async () => {

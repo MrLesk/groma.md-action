@@ -44,8 +44,7 @@ export async function exportCommitted({ repositoryRoot, directory, from, revisio
     await mkdir(path.join(root, 'groma'));
     await execute(args, {
       cwd: root,
-      env: Object.fromEntries(Object.entries({ ...process.env, GIT_DIR: stdout.trim(), GIT_WORK_TREE: root })
-        .filter(([key]) => key.toUpperCase() !== 'GIT_SSL_NO_VERIFY')),
+      env: { ...process.env, GIT_DIR: stdout.trim(), GIT_WORK_TREE: root },
     });
   } finally {
     await rm(root, { recursive: true, force: true });
